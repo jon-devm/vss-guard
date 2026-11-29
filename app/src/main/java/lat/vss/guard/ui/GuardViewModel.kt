@@ -27,8 +27,8 @@ import lat.vss.guard.engine.Signatures
 import lat.vss.guard.service.GuardWorker
 import java.io.File
 
-data class PermState(val allFiles: Boolean = false, val usage: Boolean = false, val notifications: Boolean = false, val listener: Boolean = false) {
-    val missing: Int get() = listOf(allFiles, usage, notifications, listener).count { !it }
+data class PermState(val allFiles: Boolean = false, val usage: Boolean = false, val notifications: Boolean = false) {
+    val missing: Int get() = listOf(allFiles, usage, notifications).count { !it }
 }
 
 data class ScanState(
@@ -76,13 +76,11 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
     private val _auto = MutableStateFlow(Prefs.autoProtect); val auto: StateFlow<Boolean> = _auto.asStateFlow()
     private val _sigVersion = MutableStateFlow(Signatures.get(app).let { "v${it.version} · ${it.size} regras" })
     val sigVersion: StateFlow<String> = _sigVersion.asStateFlow()
-    private val _notif = MutableStateFlow(Prefs.notifCounts()); val notif: StateFlow<Map<String, Int>> = _notif.asStateFlow()
-    private val _muted = MutableStateFlow(Prefs.muted); val muted: StateFlow<Set<String>> = _muted.asStateFlow()
+    private val _userApps = MutableStateFlow<List<AppUse>?>(null); val userApps: StateFlow<List<AppUse>?> = _userApps.asStateFlow()
 
     fun onResume() {
-        _perms.value = PermState(Perms.allFiles(ctx), Perms.usage(ctx), Perms.notifications(ctx), Perms.listener(ctx))
+        _perms.value = PermState(Perms.allFiles(ctx), Perms.usage(ctx), Perms.notifications(ctx))
         _mem.value = opt.memory(); _disk.value = opt.disk(); _battery.value = opt.battery()
-        _notif.value = Prefs.notifCounts(); _muted.value = Prefs.muted
         pruneUninstalled()
     }
 
@@ -229,9 +227,23 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun mute(pkg: String, on: Boolean) { Prefs.mute(pkg, on); _muted.value = Prefs.muted }
+    /** Apps do usuário para a tela de notificações: os suspeitos e os que aparecem por cima vêm primeiro. */
+    fun loadUserApps() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val risk = _scan.value.apps?.associate { it.pkg to it.level } ?: emptyMap()
+            val overlay = runCatching { opt.overlayApps().map { it.pkg }.toSet() }.getOrDefault(emptySet())
+            @Suppress("DEPRECATION")
+            val list = pm.getInstalledApplications(0)
+                .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 && it.packageName != ctx.packageName }
+                .map { AppUse(it.packageName, it.loadLabel(pm).toString(), 0L, 0L) }
+                .sortedWith(compareByDescending<AppUse> { (risk[it.pkg] ?: 0) + if (it.pkg in overlay) 2 else 0 }.thenBy { it.label.lowercase() })
+            _userApps.value = list
+        }
+    }
+
+    fun riskOf(pkg: String): Int = _scan.value.apps?.firstOrNull { it.pkg == pkg }?.level ?: 0
 
     fun label(pkg: String) = opt.labelOf(pkg)
 
-    fun blockedToday() = Prefs.blockedToday()
 }

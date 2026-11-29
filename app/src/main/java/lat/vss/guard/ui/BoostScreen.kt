@@ -96,7 +96,7 @@ fun BoostScreen(vm: GuardViewModel, modifier: Modifier, open: (Sub) -> Unit) {
             Spacer(Modifier.height(12.dp))
             Block {
                 ListRow("Escudo de notificações",
-                    vm.blockedToday().let { if (it > 0) "${plural(it, "propaganda bloqueada", "propagandas bloqueadas")} hoje" else "Silencie apps que mandam propaganda" },
+                    "Desligue as notificações de quem manda propaganda",
                     icon = Icons.Outlined.NotificationsOff, onClick = { open(Sub.Shield) })
             }
         }

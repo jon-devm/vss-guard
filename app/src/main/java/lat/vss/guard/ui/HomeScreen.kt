@@ -43,7 +43,6 @@ fun HomeScreen(vm: GuardViewModel, modifier: Modifier, goScan: () -> Unit, goTab
     val auto by vm.auto.collectAsState()
     val boosting by vm.boosting.collectAsState()
     val boost by vm.boost.collectAsState()
-    vm.notif.collectAsState().value
     val score = vm.score()
 
     val threats = scan.apps?.count { it.level >= 2 } ?: Prefs.lastThreats
@@ -105,7 +104,7 @@ fun HomeScreen(vm: GuardViewModel, modifier: Modifier, goScan: () -> Unit, goTab
                     icon = Icons.Outlined.Campaign, onClick = { goTab(Tab.Boost) })
                 Hairline()
                 ListRow("Escudo de notificações",
-                    vm.blockedToday().let { if (it > 0) "${plural(it, "propaganda bloqueada", "propagandas bloqueadas")} hoje" else "Silencie apps que mandam propaganda" },
+                    "Desligue as notificações de quem manda propaganda",
                     icon = Icons.Outlined.NotificationsOff, onClick = { open(Sub.Shield) })
             }
         }

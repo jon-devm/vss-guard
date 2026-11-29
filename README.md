@@ -21,7 +21,7 @@ Antivírus, anti-adware, limpeza e otimização para Android, com design minimal
 **Otimizar**
 - Liberar memória fechando apps parados, com a medição real do que foi liberado.
 - "Quem mostrou esse anúncio?": lista os apps que abriram uma tela nos últimos 20 minutos.
-- Escudo de notificações: silencia na hora os apps que mandam propaganda.
+- Escudo de notificações: lista os apps (suspeitos primeiro) com atalho para desligar as notificações de propaganda.
 - Bloqueio de anúncios na rede com DNS privado.
 - Apps que podem aparecer por cima de outros e apps sem uso há 30 dias.
 

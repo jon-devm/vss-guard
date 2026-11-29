@@ -48,8 +48,6 @@ fun PermissionsScreen(vm: GuardViewModel, modifier: Modifier, back: () -> Unit) 
                 Item("Notificações", "Avisos da proteção automática", perms.notifications) {
                     if (Build.VERSION.SDK_INT >= 33) runtime.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
                 }
-                Hairline()
-                Item("Acesso às notificações", "Escudo contra notificações de propaganda", perms.listener) { Perms.openListener(ctx) }
             }
         }
     }

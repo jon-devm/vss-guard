@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import lat.vss.guard.engine.Optimizer
 
@@ -26,7 +25,6 @@ object Perms {
     fun notifications(c: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun listener(c: Context): Boolean = NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
 
     private fun pkgUri(c: Context) = Uri.parse("package:${c.packageName}")
 
@@ -45,7 +43,10 @@ object Perms {
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkgUri(c)),
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 
-    fun openListener(c: Context) = open(c, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    /** Tela de notificações de um app: é por ela que o usuário desliga as propagandas dele. */
+    fun openAppNotifications(c: Context, pkg: String) = open(c,
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
 
     fun openAppDetails(c: Context, pkg: String) = open(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
 
