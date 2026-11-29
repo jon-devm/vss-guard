@@ -1,19 +1,56 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-11-29",
-  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; markers: trechos de código (descritor de classe no DEX).",
+  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; domains: domínio de golpe -> nome; markers: trechos de código (descritor de classe no DEX).",
   "packages": {},
   "sha256": {},
   "certs": {},
   "markers": [
-    { "pattern": "Lcom/airpush/", "name": "Airpush", "severity": 2 },
-    { "pattern": "Lcom/leadbolt/", "name": "LeadBolt", "severity": 2 },
-    { "pattern": "Lcom/apperhand/", "name": "Apperhand", "severity": 2 },
-    { "pattern": "Lnet/youmi/", "name": "Youmi", "severity": 2 },
-    { "pattern": "Lcom/kuguo/", "name": "Kuguo", "severity": 2 },
-    { "pattern": "Lcom/waps/", "name": "Waps", "severity": 2 },
-    { "pattern": "Lcn/domob/", "name": "Domob", "severity": 2 },
-    { "pattern": "Lcom/adwo/", "name": "Adwo", "severity": 2 },
-    { "pattern": "Lcom/revmob/", "name": "RevMob", "severity": 2 }
-  ]
+    {
+      "pattern": "Lcom/airpush/",
+      "name": "Airpush",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/leadbolt/",
+      "name": "LeadBolt",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/apperhand/",
+      "name": "Apperhand",
+      "severity": 2
+    },
+    {
+      "pattern": "Lnet/youmi/",
+      "name": "Youmi",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/kuguo/",
+      "name": "Kuguo",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/waps/",
+      "name": "Waps",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcn/domob/",
+      "name": "Domob",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/adwo/",
+      "name": "Adwo",
+      "severity": 2
+    },
+    {
+      "pattern": "Lcom/revmob/",
+      "name": "RevMob",
+      "severity": 2
+    }
+  ],
+  "domains": {}
 }

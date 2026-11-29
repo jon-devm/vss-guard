@@ -24,7 +24,18 @@ import lat.vss.guard.engine.Mem
 import lat.vss.guard.engine.Optimizer
 import lat.vss.guard.engine.Prefs
 import lat.vss.guard.engine.Signatures
+import lat.vss.guard.engine.Check
+import lat.vss.guard.engine.InstallerApp
+import lat.vss.guard.engine.LinkChecker
+import lat.vss.guard.engine.LinkReport
+import lat.vss.guard.engine.PrivacyGroup
+import lat.vss.guard.engine.PrivacyScanner
+import lat.vss.guard.engine.SecurityCheck
+import lat.vss.guard.service.CleanWorker
 import lat.vss.guard.service.GuardWorker
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import java.io.File
 
 data class PermState(val allFiles: Boolean = false, val usage: Boolean = false, val notifications: Boolean = false) {
@@ -76,12 +87,93 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
     private val _auto = MutableStateFlow(Prefs.autoProtect); val auto: StateFlow<Boolean> = _auto.asStateFlow()
     private val _sigVersion = MutableStateFlow(Signatures.get(app).let { "v${it.version} · ${it.size} regras" })
     val sigVersion: StateFlow<String> = _sigVersion.asStateFlow()
+    private val _security = MutableStateFlow<List<Check>?>(null); val security: StateFlow<List<Check>?> = _security.asStateFlow()
+    private val _installers = MutableStateFlow<List<InstallerApp>>(emptyList()); val installers: StateFlow<List<InstallerApp>> = _installers.asStateFlow()
+    private val _privacy = MutableStateFlow<List<PrivacyGroup>?>(null); val privacy: StateFlow<List<PrivacyGroup>?> = _privacy.asStateFlow()
+    private val _link = MutableStateFlow<LinkReport?>(null); val link: StateFlow<LinkReport?> = _link.asStateFlow()
+    private val _linkBusy = MutableStateFlow(false); val linkBusy: StateFlow<Boolean> = _linkBusy.asStateFlow()
+    private val _autoClean = MutableStateFlow(Prefs.autoClean); val autoClean: StateFlow<Boolean> = _autoClean.asStateFlow()
+    private val _open = MutableStateFlow<Sub?>(null); val openRequest: StateFlow<Sub?> = _open.asStateFlow()
+    private val _ignored = MutableStateFlow(Prefs.ignored); val ignored: StateFlow<Set<String>> = _ignored.asStateFlow()
     private val _userApps = MutableStateFlow<List<AppUse>?>(null); val userApps: StateFlow<List<AppUse>?> = _userApps.asStateFlow()
 
     fun onResume() {
         _perms.value = PermState(Perms.allFiles(ctx), Perms.usage(ctx), Perms.notifications(ctx))
         _mem.value = opt.memory(); _disk.value = opt.disk(); _battery.value = opt.battery()
         pruneUninstalled()
+        loadSecurity()
+    }
+
+    // ---------------- Checagem, privacidade, links ----------------
+
+    fun loadSecurity() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val sc = SecurityCheck(ctx)
+            _security.value = runCatching { sc.run() }.getOrDefault(emptyList())
+            _installers.value = runCatching { sc.unknownSourceApps() }.getOrDefault(emptyList())
+        }
+    }
+
+    fun loadPrivacy() {
+        viewModelScope.launch(Dispatchers.IO) { _privacy.value = runCatching { PrivacyScanner(ctx).scan() }.getOrDefault(emptyList()) }
+    }
+
+    fun checkLink(text: String) {
+        if (text.isBlank() || _linkBusy.value) return
+        _linkBusy.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            Signatures.refresh(ctx)
+            _link.value = runCatching { LinkChecker(ctx).check(text) }.getOrNull()
+            _linkBusy.value = false
+        }
+    }
+
+    fun clearLink() { _link.value = null }
+
+    fun consumeOpen() { _open.value = null }
+
+    /** Algo chegou de fora: um .apk para analisar antes de instalar ou um link compartilhado. */
+    fun handleIncoming(intent: Intent?) {
+        intent ?: return
+        val type = intent.type ?: ""
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> if (type.startsWith("text/")) null else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            else -> null
+        }
+        if (intent.action == Intent.ACTION_SEND && type.startsWith("text/")) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+            _link.value = null
+            _open.value = Sub.Link(text)
+            checkLink(text)
+            return
+        }
+        if (uri == null || !(type == "application/vnd.android.package-archive" || uri.toString().endsWith(".apk", true))) return
+        _scan.update { it.copy(running = true, current = "Analisando o instalador", total = 0) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val report = runCatching {
+                val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                } ?: "instalador.apk"
+                val dir = File(ctx.cacheDir, "incoming").apply { mkdirs() }
+                val file = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_").let { if (it.endsWith(".apk", true)) it else "$it.apk" })
+                ctx.contentResolver.openInputStream(uri)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+                Signatures.refresh(ctx)
+                AppScanner(ctx).scanApkFile(file, deep = true)
+            }.getOrNull()
+            _scan.update { s -> s.copy(running = false, current = "", apks = listOfNotNull(report) + s.apks.filter { it.apkPath != report?.apkPath }) }
+            if (report != null) _open.value = Sub.Detail(report.pkg, report.apkPath)
+        }
+    }
+
+    fun isIncoming(path: String) = path.startsWith(File(ctx.cacheDir, "incoming").path)
+
+    fun setAutoClean(on: Boolean) {
+        Prefs.autoClean = on; _autoClean.value = on
+        if (on) CleanWorker.schedule(ctx) else CleanWorker.cancel(ctx)
     }
 
     /** Pontuação de 0 a 100 que resume o estado do aparelho. */
@@ -98,6 +190,7 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
         if (_mem.value.usedPct > 0.85f) s -= 5
         if (!_perms.value.allFiles || !_perms.value.usage) s -= 4
         if (!Prefs.autoProtect) s -= 6
+        _security.value?.filter { !it.ok }?.forEach { s -= when (it.severity) { 3 -> 15; 2 -> 6; else -> 2 } }
         return s.coerceIn(0, 100)
     }
 
@@ -133,6 +226,7 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
 
     fun ignore(pkg: String, on: Boolean) {
         Prefs.ignore(pkg, on)
+        _ignored.value = Prefs.ignored
         viewModelScope.launch(Dispatchers.IO) {
             val r = runCatching { AppScanner(ctx).scanPackage(pkg, _scan.value.deep) }.getOrNull() ?: return@launch
             _scan.update { s -> s.copy(apps = s.apps?.map { if (it.pkg == pkg) r else it }?.sortedByDescending { it.level }) }

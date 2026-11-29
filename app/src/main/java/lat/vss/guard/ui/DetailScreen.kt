@@ -80,7 +80,15 @@ fun DetailScreen(vm: GuardViewModel, pkg: String, apkPath: String?, modifier: Mo
         }
         item {
             Spacer(Modifier.height(22.dp))
-            if (r.apkPath != null) {
+            if (r.apkPath != null && vm.isIncoming(r.apkPath)) {
+                Block {
+                    ListRow(
+                        if (r.level >= 2) "Não instale este app" else if (r.level == 1) "Instale só se confiar na origem" else "Nenhum sinal de ameaça",
+                        "Analisamos o instalador antes da instalação. Volte e instale pelo gerenciador de arquivos se decidir seguir.",
+                        dot = severityColor(r.level, G),
+                    )
+                }
+            } else if (r.apkPath != null) {
                 PrimaryButton("Apagar instalador", {
                     val ok = vm.deleteApk(r.apkPath)
                     Toast.makeText(ctx, if (ok) "Instalador apagado" else "Não foi possível apagar", Toast.LENGTH_SHORT).show()

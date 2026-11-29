@@ -16,10 +16,17 @@ class GuardApp : Application() {
                 description = "Avisos quando um app perigoso é instalado"
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_REPORTS, "Relatórios", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Resumo da limpeza automática"
+            }
+        )
         if (Prefs.autoProtect) GuardWorker.schedule(this)
+        if (Prefs.autoClean) lat.vss.guard.service.CleanWorker.schedule(this)
     }
 
     companion object {
         const val CHANNEL_ALERTS = "alerts"
+        const val CHANNEL_REPORTS = "reports"
     }
 }

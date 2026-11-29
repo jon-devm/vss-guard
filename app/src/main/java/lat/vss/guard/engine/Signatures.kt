@@ -19,8 +19,9 @@ data class SigDb(
     val sha256: Map<String, String>,
     val certs: Map<String, String>,
     val markers: List<Marker>,
+    val domains: Map<String, String> = emptyMap(),
 ) {
-    val size: Int get() = packages.size + sha256.size + certs.size + markers.size
+    val size: Int get() = packages.size + sha256.size + certs.size + markers.size + domains.size
 
     companion object {
         fun parse(text: String): SigDb {
@@ -36,7 +37,7 @@ data class SigDb(
                     add(Marker(m.getString("pattern"), m.getString("name"), m.optInt("severity", 2)))
                 }
             }
-            return SigDb(o.optInt("version"), o.optString("updated"), map("packages"), map("sha256"), map("certs"), markers)
+            return SigDb(o.optInt("version"), o.optString("updated"), map("packages"), map("sha256"), map("certs"), markers, map("domains"))
         }
     }
 }

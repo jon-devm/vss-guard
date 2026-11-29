@@ -142,6 +142,16 @@ fun CleanScreen(vm: GuardViewModel, modifier: Modifier, open: (Sub) -> Unit) {
             }
         }
         item {
+            val auto by vm.autoClean.collectAsState()
+            SectionLabel("Limpeza automática")
+            Block {
+                ListRow("Limpar toda semana", "Apaga só o que é seguro: temporários, miniaturas, restos e instaladores já usados") {
+                    androidx.compose.material3.Switch(auto, { vm.setAutoClean(it) },
+                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = G.accent, checkedThumbColor = G.surface))
+                }
+            }
+        }
+        item {
             SectionLabel("Cache dos outros apps")
             if (!perms.usage) Block {
                 ListRow("Permitir acesso de uso", "Para mostrar quanto cache cada app guarda.", icon = Icons.Outlined.QueryStats, onClick = { Perms.openUsage(ctx) })

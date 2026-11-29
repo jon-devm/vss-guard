@@ -95,15 +95,23 @@ class AppScanner(private val context: Context) {
             .map { it.packageName }
     }
 
+    /** Analisa em paralelo (até 4 apps ao mesmo tempo): a análise profunda fica bem mais rápida. */
     fun scanAll(deep: Boolean, onProgress: (ScanProgress) -> Unit): List<AppReport> {
         val pkgs = userPackages()
-        val out = ArrayList<AppReport>(pkgs.size)
-        pkgs.forEachIndexed { i, pkg ->
-            onProgress(ScanProgress(i, pkgs.size, pkg))
-            runCatching { scanPackage(pkg, deep) }.getOrNull()?.let(out::add)
+        val out = java.util.Collections.synchronizedList(ArrayList<AppReport>(pkgs.size))
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        val threads = if (deep) minOf(4, Runtime.getRuntime().availableProcessors()).coerceAtLeast(2) else 3
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(threads)
+        pkgs.forEach { pkg ->
+            pool.execute {
+                runCatching { scanPackage(pkg, deep) }.getOrNull()?.let(out::add)
+                onProgress(ScanProgress(done.incrementAndGet(), pkgs.size, pkg))
+            }
         }
+        pool.shutdown()
+        pool.awaitTermination(30, java.util.concurrent.TimeUnit.MINUTES)
         onProgress(ScanProgress(pkgs.size, pkgs.size, ""))
-        return out.sortedWith(compareByDescending<AppReport> { it.level }.thenBy { it.label.lowercase() })
+        return out.toList().sortedWith(compareByDescending<AppReport> { it.level }.thenBy { it.label.lowercase() })
     }
 
     @Suppress("DEPRECATION")

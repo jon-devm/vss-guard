@@ -64,6 +64,16 @@ object Perms {
     fun openBattery(c: Context) = open(c, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), Intent(Settings.ACTION_SETTINGS))
     fun openStorage(c: Context) = open(c, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS))
 
+    fun openUnknownSources(c: Context, pkg: String) = open(c,
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$pkg")),
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))
+    fun openDevOptions(c: Context) = open(c, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun openLock(c: Context) = open(c, Intent(android.app.admin.DevicePolicyManager.ACTION_SET_NEW_PASSWORD), Intent(Settings.ACTION_SECURITY_SETTINGS))
+    fun openUpdate(c: Context) = open(c, Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+
+    fun paste(c: Context): String =
+        c.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(c)?.toString() ?: ""
+
     fun copy(c: Context, text: String) {
         c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("VSS Guard", text))
     }

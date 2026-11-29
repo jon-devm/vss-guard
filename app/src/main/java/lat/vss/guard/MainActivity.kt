@@ -20,12 +20,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         readTab(intent)
+        if (savedInstanceState == null) vm.handleIncoming(intent)
         setContent { GuardTheme { GuardRoot(vm, startTab) } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readTab(intent)
+        vm.handleIncoming(intent)
     }
 
     override fun onResume() {

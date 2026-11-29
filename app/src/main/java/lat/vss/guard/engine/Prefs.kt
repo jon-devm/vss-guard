@@ -16,6 +16,10 @@ object Prefs {
         get() = sp.getBoolean("auto_protect", true)
         set(v) = sp.edit().putBoolean("auto_protect", v).apply()
 
+    var autoClean: Boolean
+        get() = sp.getBoolean("auto_clean", false)
+        set(v) = sp.edit().putBoolean("auto_clean", v).apply()
+
     var lastScanAt: Long
         get() = sp.getLong("last_scan_at", 0L)
         set(v) = sp.edit().putLong("last_scan_at", v).apply()

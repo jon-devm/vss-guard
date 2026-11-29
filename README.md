@@ -13,9 +13,17 @@ Antivírus, anti-adware, limpeza e otimização para Android, com design minimal
 - Proteção automática: confere cada app novo ou atualizado e avisa por notificação.
 - Base de ameaças atualizável em [`signatures/db.json`](signatures/db.json) — o app baixa a versão nova sozinho.
 
+**Ferramentas**
+- Checagem do sistema: bloqueio de tela, depuração USB, atualização de segurança, root, criptografia e apps que podem instalar outros apps.
+- Verificador de links contra golpes: imitação de bancos, lojas e gov.br, letras disfarçadas, encurtadores (mostra o destino real), domínios de risco. Aceita link compartilhado de qualquer app.
+- Privacidade: quem tem acesso a câmera, microfone, localização (inclusive em segundo plano), SMS, chamadas e contatos.
+- Analisar um .apk antes de instalar: no gerenciador de arquivos, abra o instalador com "Analisar com VSS Guard".
+- Botão "VSS Boost" nas Configurações Rápidas para liberar memória sem abrir o app.
+
 **Limpeza**
 - Temporários, miniaturas, restos de apps desinstalados, instaladores já usados, pastas vazias, lixeira da galeria, arquivos grandes.
 - Profunda: arquivos repetidos (comparação por conteúdo) e downloads antigos.
+- Limpeza automática semanal (só o que é seguro).
 - Cache dos outros apps (com atalho para limpar, já que o Android não permite apagar direto).
 
 **Otimizar**
@@ -25,12 +33,17 @@ Antivírus, anti-adware, limpeza e otimização para Android, com design minimal
 - Bloqueio de anúncios na rede com DNS privado.
 - Apps que podem aparecer por cima de outros e apps sem uso há 30 dias.
 
+## Por que não pede acesso a SMS, notificações ou acessibilidade
+
+O Play Protect aprimorado (ativo no Brasil) bloqueia apps baixados fora da loja que pedem essas permissões. O VSS Guard não usa nenhuma delas.
+
 ## Atualizar a base de ameaças
 
 Edite `signatures/db.json`, aumente `version` e faça commit. Campos:
 - `packages`: nome do pacote → nome da ameaça
 - `sha256`: hash SHA-256 do APK → nome
 - `certs`: SHA-256 do certificado de assinatura → nome
+- `domains`: domínio de golpe → nome (usado pelo verificador de links)
 - `markers`: trecho de código (descritor de classe no DEX, ex. `Lcom/exemplo/`) com `severity` 2 (adware) ou 3 (malware)
 
 ## Compilar

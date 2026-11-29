@@ -13,7 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +45,7 @@ fun HomeScreen(vm: GuardViewModel, modifier: Modifier, goScan: () -> Unit, goTab
     val auto by vm.auto.collectAsState()
     val boosting by vm.boosting.collectAsState()
     val boost by vm.boost.collectAsState()
+    val security by vm.security.collectAsState()
     val score = vm.score()
 
     val threats = scan.apps?.count { it.level >= 2 } ?: Prefs.lastThreats
@@ -99,6 +102,13 @@ fun HomeScreen(vm: GuardViewModel, modifier: Modifier, goScan: () -> Unit, goTab
                     },
                     icon = Icons.Outlined.Memory, onClick = { vm.runBoost() },
                     trailing = spinner(boosting))
+                Hairline()
+                ListRow("Verificar link", "Recebeu um link estranho? Descubra se é golpe",
+                    icon = Icons.Outlined.Link, onClick = { open(Sub.Link("")) })
+                Hairline()
+                ListRow("Checagem do sistema",
+                    security?.count { !it.ok }?.let { if (it > 0) "${plural(it, "ponto precisa", "pontos precisam")} de ajuste" else "Tudo certo nas configurações" } ?: "Bloqueio, atualizações e instaladores",
+                    icon = Icons.Outlined.PhonelinkLock, onClick = { open(Sub.Security) })
                 Hairline()
                 ListRow("Quem mostrou esse anúncio?", "Descubra qual app abriu aquela propaganda",
                     icon = Icons.Outlined.Campaign, onClick = { goTab(Tab.Boost) })

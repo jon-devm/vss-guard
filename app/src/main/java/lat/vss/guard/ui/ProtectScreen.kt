@@ -11,6 +11,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.PhonelinkLock
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,6 +110,20 @@ fun ProtectScreen(vm: GuardViewModel, modifier: Modifier, open: (Sub) -> Unit) {
             } else ReportBlock(scan.apks, open)
         }
 
+        item {
+            SectionLabel("Ferramentas")
+            Block {
+                ListRow("Checagem do sistema", "Bloqueio de tela, depuração, atualizações, root e quem instala apps",
+                    icon = Icons.Outlined.PhonelinkLock, onClick = { open(Sub.Security) })
+                Hairline()
+                ListRow("Verificar link", "Descubra se um link de SMS ou WhatsApp é golpe", icon = Icons.Outlined.Link, onClick = { open(Sub.Link("")) })
+                Hairline()
+                ListRow("Privacidade", "Quem acessa câmera, microfone, localização e SMS", icon = Icons.Outlined.PrivacyTip, onClick = { open(Sub.Privacy) })
+                Hairline()
+                ListRow("Apps confiáveis", "Apps que você liberou dos alertas", icon = Icons.Outlined.ThumbUp, onClick = { open(Sub.Trusted) })
+            }
+            Note("Dica: no gerenciador de arquivos, toque em um .apk e escolha \"Analisar com VSS Guard\" antes de instalar.")
+        }
         item {
             SectionLabel("Base de ameaças")
             Block {

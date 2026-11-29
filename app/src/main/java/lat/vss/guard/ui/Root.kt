@@ -14,7 +14,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,12 +36,18 @@ sealed interface Sub {
     data class Detail(val pkg: String, val apkPath: String?) : Sub
     data object Shield : Sub
     data object Permissions : Sub
+    data object Security : Sub
+    data object Privacy : Sub
+    data object Trusted : Sub
+    data class Link(val text: String) : Sub
 }
 
 @Composable
 fun GuardRoot(vm: GuardViewModel, tabState: MutableState<Tab>) {
     var tab by tabState
     var sub by remember { mutableStateOf<Sub?>(null) }
+    val request by vm.openRequest.collectAsState()
+    LaunchedEffect(request) { request?.let { sub = it; vm.consumeOpen() } }
     BackHandler(enabled = sub != null) { sub = null }
     BackHandler(enabled = sub == null && tab != Tab.Home) { tab = Tab.Home }
 
@@ -67,6 +75,10 @@ fun GuardRoot(vm: GuardViewModel, tabState: MutableState<Tab>) {
             is Sub.Detail -> DetailScreen(vm, s.pkg, s.apkPath, m) { sub = null }
             Sub.Shield -> ShieldScreen(vm, m) { sub = null }
             Sub.Permissions -> PermissionsScreen(vm, m) { sub = null }
+            Sub.Security -> SecurityScreen(vm, m) { sub = null }
+            Sub.Privacy -> PrivacyScreen(vm, m) { sub = null }
+            Sub.Trusted -> TrustedScreen(vm, m, back = { sub = null }) { sub = it }
+            is Sub.Link -> LinkScreen(vm, s.text, m) { sub = null }
             null -> when (tab) {
                 Tab.Home -> HomeScreen(vm, m,
                     goScan = { tab = Tab.Protect; vm.runScan() },
