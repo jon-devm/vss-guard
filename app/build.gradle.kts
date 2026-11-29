@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = System.getenv("APP_VERSION") ?: "1.1.1"
+val appVersion = System.getenv("APP_VERSION") ?: "1.1.2"
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {

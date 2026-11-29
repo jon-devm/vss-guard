@@ -147,7 +147,7 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.button, color = color ?: G.ink) }
+    ) { Text(text, style = T.button, color = color ?: G.ink, maxLines = 1, softWrap = false) }
 }
 
 @Composable

@@ -95,6 +95,8 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
     private val _autoClean = MutableStateFlow(Prefs.autoClean); val autoClean: StateFlow<Boolean> = _autoClean.asStateFlow()
     private val _open = MutableStateFlow<Sub?>(null); val openRequest: StateFlow<Sub?> = _open.asStateFlow()
     private val _ignored = MutableStateFlow(Prefs.ignored); val ignored: StateFlow<Set<String>> = _ignored.asStateFlow()
+    private val _dns = MutableStateFlow<lat.vss.guard.engine.DnsStatus?>(null); val dns: StateFlow<lat.vss.guard.engine.DnsStatus?> = _dns.asStateFlow()
+    private val _dnsBusy = MutableStateFlow(false); val dnsBusy: StateFlow<Boolean> = _dnsBusy.asStateFlow()
     private val _userApps = MutableStateFlow<List<AppUse>?>(null); val userApps: StateFlow<List<AppUse>?> = _userApps.asStateFlow()
 
     fun onResume() {
@@ -102,6 +104,16 @@ class GuardViewModel(app: Application) : AndroidViewModel(app) {
         _mem.value = opt.memory(); _disk.value = opt.disk(); _battery.value = opt.battery()
         pruneUninstalled()
         loadSecurity()
+        checkDns()
+    }
+
+    fun checkDns() {
+        if (_dnsBusy.value) return
+        _dnsBusy.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            _dns.value = runCatching { opt.dnsStatus() }.getOrNull()
+            _dnsBusy.value = false
+        }
     }
 
     // ---------------- Checagem, privacidade, links ----------------

@@ -24,6 +24,12 @@ data class AppUse(val pkg: String, val label: String, val lastUsed: Long, val si
 data class ForegroundEvent(val pkg: String, val label: String, val time: Long, val userApp: Boolean)
 data class BoostResult(val freed: Long, val apps: Int)
 
+/**
+ * Estado do DNS privado. blocking = um domínio de anúncio de teste foi barrado de verdade
+ * (null quando não deu para testar, por exemplo sem internet).
+ */
+data class DnsStatus(val active: Boolean, val server: String?, val ours: Boolean, val blocking: Boolean?)
+
 class Optimizer(private val context: Context) {
     private val pm = context.packageManager
     private val am = context.getSystemService(ActivityManager::class.java)
@@ -146,10 +152,49 @@ class Optimizer(private val context: Context) {
         }.map { AppUse(it.packageName, it.loadLabel(pm).toString(), 0L, 0L) }.sortedBy { it.label.lowercase() }
     }
 
+    fun dnsStatus(): DnsStatus {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        if (Build.VERSION.SDK_INT < 28) return DnsStatus(false, null, false, null) // DNS privado chegou no Android 9
+        val lp = runCatching { cm.getLinkProperties(cm.activeNetwork) }.getOrNull()
+        var active = lp?.isPrivateDnsActive == true
+        var server = lp?.privateDnsServerName
+        if (server.isNullOrBlank()) {
+            // Sem rede ativa o LinkProperties vem vazio: lê o que o usuário configurou.
+            val cr = context.contentResolver
+            val mode = runCatching { android.provider.Settings.Global.getString(cr, "private_dns_mode") }.getOrNull()
+            if (mode == "hostname") {
+                server = runCatching { android.provider.Settings.Global.getString(cr, "private_dns_specifier") }.getOrNull()
+                if (lp == null) active = !server.isNullOrBlank()
+            }
+        }
+        val ours = server?.lowercase()?.let { s -> AD_BLOCK_SERVERS.any { s == it || s.endsWith(".$it") } } == true
+        val blocking = if (active) testBlocking() else null
+        return DnsStatus(active, server?.takeIf { it.isNotBlank() }, ours, blocking)
+    }
+
+    /** Pergunta ao DNS por domínios de anúncio conhecidos: bloqueadores respondem 0.0.0.0 ou nada. */
+    private fun testBlocking(): Boolean? {
+        val probes = listOf("doubleclick.net", "googleadservices.com", "ads.yahoo.com")
+        var answered = 0
+        var blocked = 0
+        for (host in probes) {
+            val r = runCatching { java.net.InetAddress.getAllByName(host).toList() }
+            if (r.isFailure) { blocked++; answered++; continue }
+            answered++
+            if (r.getOrThrow().all { it.isAnyLocalAddress || it.isLoopbackAddress }) blocked++
+        }
+        // Sem internet tudo falha: aí não dá para afirmar nada.
+        val online = runCatching { java.net.InetAddress.getAllByName("vss.lat").isNotEmpty() }.getOrDefault(false)
+        if (!online || answered == 0) return null
+        return blocked >= 2
+    }
+
     fun labelOf(pkg: String): String = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrDefault(pkg)
 
     companion object {
         /** DNS privado que bloqueia domínios de anúncio e rastreamento no aparelho todo. */
         const val AD_BLOCK_DNS = "dns.adguard-dns.com"
+        /** Servidores conhecidos que bloqueiam anúncios. */
+        val AD_BLOCK_SERVERS = listOf("adguard-dns.com", "dns.adguard.com", "dns.nextdns.io", "blahdns.com", "mullvad.net", "controld.com")
     }
 }

@@ -1,7 +1,14 @@
 package lat.vss.guard.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,26 +110,7 @@ fun BoostScreen(vm: GuardViewModel, modifier: Modifier, open: (Sub) -> Unit) {
 
         item {
             Spacer(Modifier.height(12.dp))
-            Block {
-                Column(Modifier.padding(18.dp)) {
-                    Text("Bloqueio de anúncios na rede", style = T.title, color = G.ink)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Um DNS privado barra domínios de propaganda e rastreamento em todos os apps e no navegador, sem gastar bateria.",
-                        style = T.small, color = G.muted)
-                    Spacer(Modifier.height(12.dp))
-                    Text("1. Copie o endereço: ${Optimizer.AD_BLOCK_DNS}", style = T.small, color = G.ink)
-                    Text("2. Abra Rede e internet > DNS privado.", style = T.small, color = G.ink)
-                    Text("3. Escolha \"Nome do host\", cole e salve.", style = T.small, color = G.ink)
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GhostButton("Copiar endereço", {
-                            Perms.copy(ctx, Optimizer.AD_BLOCK_DNS)
-                            Toast.makeText(ctx, "Endereço copiado", Toast.LENGTH_SHORT).show()
-                        })
-                        GhostButton("Abrir configurações", { Perms.openNetwork(ctx) })
-                    }
-                }
-            }
+            DnsCard(vm)
         }
 
         if (insights.overlay.isNotEmpty()) item {
@@ -148,5 +136,82 @@ fun BoostScreen(vm: GuardViewModel, modifier: Modifier, open: (Sub) -> Unit) {
             }
             Note("Apps parados ocupam espaço e alguns continuam rodando em segundo plano. Toque para desinstalar.")
         }
+    }
+}
+
+@Composable
+private fun DnsCard(vm: GuardViewModel) {
+    val dns by vm.dns.collectAsState()
+    val busy by vm.dnsBusy.collectAsState()
+    val ctx = LocalContext.current
+    // Ao voltar das configurações a tela retoma e o onResume já confere de novo.
+    Block {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Bloqueio de anúncios na rede", style = T.title, color = G.ink, modifier = Modifier.weight(1f))
+                val d = dns
+                val (label, color) = when {
+                    busy && d == null -> "Verificando" to G.muted
+                    d == null || !d.active -> "Desligado" to G.muted
+                    d.blocking == true || (d.ours && d.blocking == null) -> "Ativo" to G.accent
+                    else -> "DNS sem bloqueio" to G.warn
+                }
+                Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                Spacer(Modifier.width(6.dp))
+                Text(label, style = T.small, color = color)
+            }
+            Spacer(Modifier.height(6.dp))
+            val d = dns
+            if (d != null && d.active) {
+                Text(
+                    when {
+                        d.blocking == true -> "Funcionando: anúncios e rastreadores estão sendo barrados em todos os apps e no navegador."
+                        d.blocking == null -> "DNS privado ligado. Conecte-se à internet para testar o bloqueio."
+                        d.ours -> "O DNS está ligado, mas o teste não confirmou o bloqueio. Toque em Testar de novo."
+                        else -> "Seu DNS privado está ligado, mas não bloqueia anúncios. Troque pelo endereço abaixo."
+                    },
+                    style = T.small, color = G.muted,
+                )
+                Spacer(Modifier.height(10.dp))
+                Fact2("Servidor", d.server ?: "automático")
+                Fact2("Teste com domínio de anúncio", when (d.blocking) { true -> "bloqueado"; false -> "passou"; null -> "sem internet" })
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GhostButton(if (busy) "Testando…" else "Testar de novo", { vm.checkDns() }, Modifier.weight(1f))
+                    GhostButton("Configurar", { Perms.openNetwork(ctx) }, Modifier.weight(1f))
+                }
+                if (d.blocking == false || (!d.ours && d.blocking != true)) {
+                    Spacer(Modifier.height(10.dp))
+                    GhostButton("Copiar ${Optimizer.AD_BLOCK_DNS}", {
+                        Perms.copy(ctx, Optimizer.AD_BLOCK_DNS)
+                        Toast.makeText(ctx, "Endereço copiado", Toast.LENGTH_SHORT).show()
+                    }, Modifier.fillMaxWidth())
+                }
+            } else {
+                Text("Um DNS privado barra domínios de propaganda e rastreamento em todos os apps e no navegador, sem gastar bateria.",
+                    style = T.small, color = G.muted)
+                Spacer(Modifier.height(12.dp))
+                Text("1. Copie o endereço: ${Optimizer.AD_BLOCK_DNS}", style = T.small, color = G.ink)
+                Text("2. Abra Rede e internet > DNS privado.", style = T.small, color = G.ink)
+                Text("3. Escolha \"Nome do host\", cole e salve.", style = T.small, color = G.ink)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GhostButton("Copiar", {
+                        Perms.copy(ctx, Optimizer.AD_BLOCK_DNS)
+                        Toast.makeText(ctx, "Endereço copiado", Toast.LENGTH_SHORT).show()
+                    }, Modifier.weight(1f))
+                    GhostButton("Configurar", { Perms.openNetwork(ctx) }, Modifier.weight(1f))
+                }
+                Note("Ao voltar para o VSS Guard, conferimos sozinhos se o bloqueio ficou ativo.", Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact2(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, style = T.small, color = G.muted, modifier = Modifier.weight(1f))
+        Text(value, style = T.small, color = G.ink)
     }
 }
