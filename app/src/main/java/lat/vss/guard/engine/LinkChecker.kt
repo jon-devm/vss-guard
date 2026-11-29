@@ -83,7 +83,10 @@ class LinkChecker(private val context: Context) {
 
         val db = Signatures.get(context)
         val base = registrable(host)
-        (db.domains[host] ?: db.domains[base])?.let { f += Finding(3, "Site malicioso conhecido: $it", "Este domínio está na base de golpes do VSS Guard.") }
+        // Confere o endereço e cada domínio "pai" (a.b.golpe.com → b.golpe.com → golpe.com)
+        val labels = host.split('.')
+        val hit = (0 until labels.size - 1).asSequence().map { labels.drop(it).joinToString(".") }.firstNotNullOfOrNull { db.domains[it] }
+        hit?.let { f += Finding(3, "Site malicioso conhecido: $it", "Este domínio está na base de golpes do VSS Guard.") }
 
         if (url.substringAfter("://").substringBefore('/').contains('@'))
             f += Finding(3, "Endereço disfarçado com @", "Tudo antes do @ é ignorado pelo navegador. O site real é $host.")

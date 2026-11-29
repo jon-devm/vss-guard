@@ -39,6 +39,10 @@ O Play Protect aprimorado (ativo no Brasil) bloqueia apps baixados fora da loja 
 
 ## Atualizar a base de ameaças
 
+Todo dia o workflow **Atualizar base de ameaças** baixa listas públicas de phishing (Phishing.Database, OpenPhish, URLhaus), separa os domínios que imitam marcas brasileiras ou estão hospedados em `.br` e publica uma nova versão de `signatures/db.json`. Os celulares baixam sozinhos. Para rodar na hora: aba Actions → Atualizar base de ameaças → Run workflow.
+
+Edição manual também funciona:
+
 Edite `signatures/db.json`, aumente `version` e faça commit. Campos:
 - `packages`: nome do pacote → nome da ameaça
 - `sha256`: hash SHA-256 do APK → nome

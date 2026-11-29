@@ -1,0 +1,28 @@
+name: Atualizar base de ameaças
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia, 06:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Baixar listas públicas e filtrar golpes que miram o Brasil
+        run: python3 scripts/update_signatures.py
+      - name: Salvar se mudou
+        run: |
+          if git diff --quiet; then echo "Base sem mudanças"; exit 0; fi
+          git config user.name "VSS Guard Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signatures/db.json app/src/main/assets/signatures.json
+          git commit -m "Base de ameaças: $(python3 -c 'import json;d=json.load(open("signatures/db.json"));print(f"v{d[\"version\"]}, {len(d[\"domains\"])} domínios")')"
+          git push

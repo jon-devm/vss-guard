@@ -48,6 +48,13 @@ fun GuardRoot(vm: GuardViewModel, tabState: MutableState<Tab>) {
     var sub by remember { mutableStateOf<Sub?>(null) }
     val request by vm.openRequest.collectAsState()
     LaunchedEffect(request) { request?.let { sub = it; vm.consumeOpen() } }
+    // Primeira vez: mostra as permissões antes de tudo, para a análise já sair completa.
+    LaunchedEffect(Unit) {
+        if (!lat.vss.guard.engine.Prefs.onboarded) {
+            lat.vss.guard.engine.Prefs.onboarded = true
+            if (sub == null) sub = Sub.Permissions
+        }
+    }
     BackHandler(enabled = sub != null) { sub = null }
     BackHandler(enabled = sub == null && tab != Tab.Home) { tab = Tab.Home }
 

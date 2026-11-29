@@ -16,6 +16,10 @@ object Prefs {
         get() = sp.getBoolean("auto_protect", true)
         set(v) = sp.edit().putBoolean("auto_protect", v).apply()
 
+    var onboarded: Boolean
+        get() = sp.getBoolean("onboarded", false)
+        set(v) = sp.edit().putBoolean("onboarded", v).apply()
+
     var autoClean: Boolean
         get() = sp.getBoolean("auto_clean", false)
         set(v) = sp.edit().putBoolean("auto_clean", v).apply()
