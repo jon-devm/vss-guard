@@ -82,6 +82,10 @@ def classify(host):
 
 
 def main():
+    if "--summary" in sys.argv:
+        db = json.loads(DB_FILES[0].read_text())
+        print(f"v{db['version']}, {len(db.get('domains', {}))} domínios")
+        return
     lines = []
     for src in SOURCES:
         lines += fetch(src)

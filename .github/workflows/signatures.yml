@@ -24,5 +24,6 @@ jobs:
           git config user.name "VSS Guard Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add signatures/db.json app/src/main/assets/signatures.json
-          git commit -m "Base de ameaças: $(python3 -c 'import json;d=json.load(open("signatures/db.json"));print(f"v{d[\"version\"]}, {len(d[\"domains\"])} domínios")')"
+          MSG=$(python3 scripts/update_signatures.py --summary)
+          git commit -m "Base de ameaças: $MSG"
           git push
