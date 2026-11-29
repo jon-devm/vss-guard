@@ -1,0 +1,69 @@
+package lat.vss.guard
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import lat.vss.guard.engine.Optimizer
+
+/** Estado das permissões e atalhos para as telas do sistema. */
+object Perms {
+    fun allFiles(c: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else ContextCompat.checkSelfPermission(c, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+
+    fun usage(c: Context): Boolean = Optimizer(c).hasUsageAccess()
+
+    fun notifications(c: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun listener(c: Context): Boolean = NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
+
+    private fun pkgUri(c: Context) = Uri.parse("package:${c.packageName}")
+
+    fun open(c: Context, vararg intents: Intent) {
+        for (i in intents) {
+            try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: ActivityNotFoundException) { } catch (_: SecurityException) { }
+        }
+    }
+
+    fun openAllFiles(c: Context) = open(c,
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri(c)),
+        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri(c)))
+
+    fun openUsage(c: Context) = open(c,
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkgUri(c)),
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    fun openListener(c: Context) = open(c, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+
+    fun openAppDetails(c: Context, pkg: String) = open(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+
+    fun uninstall(c: Context, pkg: String) = open(c,
+        Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
+
+    fun openOverlay(c: Context, pkg: String) = open(c,
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$pkg")),
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+
+    fun openAccessibility(c: Context) = open(c, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    fun openSecurity(c: Context) = open(c, Intent(Settings.ACTION_SECURITY_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun openNetwork(c: Context) = open(c, Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun openBattery(c: Context) = open(c, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    fun openStorage(c: Context) = open(c, Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+
+    fun copy(c: Context, text: String) {
+        c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("VSS Guard", text))
+    }
+}
