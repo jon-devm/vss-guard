@@ -1,5 +1,5 @@
 {
- "version": 20,
+ "version": 21,
  "updated": "2026-12-16",
  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; domains: domínio de golpe -> nome; markers: trechos de código (descritor de classe no DEX).",
  "packages": {},
@@ -3952,7 +3952,7 @@
   "pedidosnozapp.com.br": "Phishing hospedado no Brasil",
   "pedronoguera.com.br": "Phishing hospedado no Brasil",
   "pek.com.br": "Phishing hospedado no Brasil",
-  "pemenangshopee397.blogspot.com": "Golpe imitando Shopee",
+  "pemenangshopee8.blogspot.com": "Golpe imitando Shopee",
   "penedoea.com.br": "Phishing hospedado no Brasil",
   "pensadorasemfiltro.com.br": "Phishing hospedado no Brasil",
   "pentagono.g12.br": "Phishing hospedado no Brasil",
