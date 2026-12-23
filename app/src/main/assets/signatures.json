@@ -1,6 +1,6 @@
 {
- "version": 27,
- "updated": "2026-12-22",
+ "version": 28,
+ "updated": "2026-12-23",
  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; domains: domínio de golpe -> nome; markers: trechos de código (descritor de classe no DEX).",
  "packages": {},
  "sha256": {},
@@ -53,12 +53,6 @@
   }
  ],
  "domains": {
-  "caixabr.lovable.app": "Golpe imitando Caixa",
-  "practicas-santander.firstjob.me": "Golpe imitando Santander",
-  "santanderentingcitaprevia.es": "Golpe imitando Santander",
-  "santanderuk.replit.app": "Golpe imitando Santander",
-  "shopeeindonesia24.blogspot.com": "Golpe imitando Shopee",
-  "ultraclinclinicamedica.com.br": "Phishing hospedado no Brasil",
-  "undianptshopee2021.blogspot.com": "Golpe imitando Shopee"
+  "pemenangshopee324.blogspot.com": "Golpe imitando Shopee"
  }
 }
