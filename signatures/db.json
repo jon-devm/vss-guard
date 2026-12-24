@@ -1,6 +1,6 @@
 {
- "version": 28,
- "updated": "2026-12-23",
+ "version": 29,
+ "updated": "2026-12-24",
  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; domains: domínio de golpe -> nome; markers: trechos de código (descritor de classe no DEX).",
  "packages": {},
  "sha256": {},
@@ -53,6 +53,8 @@
   }
  ],
  "domains": {
-  "pemenangshopee324.blogspot.com": "Golpe imitando Shopee"
+  "costaegarciaadvogados.com.br": "Phishing hospedado no Brasil",
+  "infohadiah-shopee88.blogspot.com": "Golpe imitando Shopee",
+  "pemenangundianshopee89.blogspot.com": "Golpe imitando Shopee"
  }
 }
