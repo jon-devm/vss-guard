@@ -1,6 +1,6 @@
 {
- "version": 36,
- "updated": "2026-12-31",
+ "version": 37,
+ "updated": "2027-01-01",
  "note": "Base do VSS Guard. packages: nome do pacote -> ameaça; sha256: hash do APK -> ameaça; certs: sha256 do certificado -> ameaça; domains: domínio de golpe -> nome; markers: trechos de código (descritor de classe no DEX).",
  "packages": {},
  "sha256": {},
@@ -53,7 +53,6 @@
   }
  ],
  "domains": {
-  "iniciamazon.com.br": "Phishing hospedado no Brasil",
-  "prestamo-santander-cliente.vercel.app": "Golpe imitando Santander"
+  "etno.com.br": "Phishing hospedado no Brasil"
  }
 }
